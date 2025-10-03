@@ -1,0 +1,23 @@
+#pragma once
+#include <string.h>
+#include "raylib.h"
+#include "raymath.h"
+#define CELLS_COUNT_SQR 30
+#define CELL_SIZE 0.5f
+
+typedef struct 
+{
+    unsigned int path[CELLS_COUNT_SQR*CELLS_COUNT_SQR];
+    unsigned int pathCount;
+    unsigned int currentPath;
+    char isPathReady;
+}PathData;
+
+void InitAStar();
+Vector3 GetCellPositionByIndex(unsigned int index);
+Vector3 GridCollisionWithMouse(Vector3 mousePosition3D);
+char GetCellStatus(unsigned int index);
+unsigned int ReturnIndexCellByPosition(Vector3 position);
+int CalculatePath(Vector3 startPosition, Vector3 endPosition, PathData* pathData);
+void SetTest(Vector3 pos);
+void DrawAStarGrid();

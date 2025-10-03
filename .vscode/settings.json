@@ -1,0 +1,7 @@
+{
+    "files.associations": {
+        "raylib.h": "c",
+        "mapgeneration.h": "c",
+        "stdio.h": "c"
+    }
+}
