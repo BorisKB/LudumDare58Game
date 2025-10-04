@@ -1,15 +1,46 @@
 #pragma once
 
 #include "AstarNavigation.h"
+#include "Items.h"
+#include "Buildings.h"
+
+#define MAX_UNITS 100
+
+typedef enum
+{
+    UNIT_TYPE_FRIENDLY,
+    UNIT_TYPE_ENEMY
+}UnitType;
+typedef enum
+{
+    UNIT_STATE_IDLE,
+    UNIT_STATE_MOVE,
+    UNIT_STATE_MOVE_TO_LOOT,
+    UNIT_STATE_LOOTING,
+    UNIT_STATE_DELIVERY_TO_BASE,
+    UNIT_STATE_PACKAGE_SCRAP
+}UnitState;
 typedef struct 
 {
     Vector3 position;
     Color color;
     PathData path;
+    unsigned int bindCellId;
+    UnitState currentState;
+    unsigned int bindScrapId;
+    char isHaveScrap;
+    char isSelected;
 }Unit;
+extern int currentUnitCount;
+unsigned int GetUnitBindCellId(unsigned int unitId);
+void UnscelectAllUnits();
+void SelectUnit(unsigned int id);
+void GetUnitCollider(unsigned int id, BoundingBox *collider);
 void SetUnitPath(unsigned int id, Vector3 pos);
+void SetUnitCommandLoot(unsigned int id, unsigned int scrapId);
+void SetUnitCommandMove(unsigned int id, Vector3 pos);
 void DrawUnitsInfo();
 void DrawSelectedUnitPath(unsigned int id);
-void CreateUnit();
+void CreateUnit(Vector3 pos);
 void DrawUnits();
 void UpdateUnits(float delta);

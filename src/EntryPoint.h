@@ -19,3 +19,4 @@
 #include "AstarNavigation.h"
 #include "PlayerInput.h"
 #include "MapGeneration.h"
+#include "NavigationManager.h"
