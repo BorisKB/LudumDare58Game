@@ -20,3 +20,4 @@
 #include "PlayerInput.h"
 #include "MapGeneration.h"
 #include "NavigationManager.h"
+#include "Manager.h"

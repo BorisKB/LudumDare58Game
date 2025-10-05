@@ -4,7 +4,8 @@ Rectangle button = {.x = 400,.y = 320,.width = 20,.height = 20};
 char isButtonSelected = 0;
 void SpawnUnitButton()
 {
-    SpawnUnit();
+    if(IsBuildingCanSpawnUnit() == 1)
+        SpawnUnit();
 }
 char CheckBuildingButtonPlayerInput()
 {
@@ -35,7 +36,11 @@ void UpdatebuildingInterfaceInput()
 }
 void DrawBuildingInterface()
 {
+    DrawText(TextFormat("scrap count: %i", GetScrapInBuildingCount()), 150,10,10,GREEN);
+    DrawBuldingInfo();
     if(isBuildingSelected == 0) return;
     DrawRectangle(640/2, 300, 320,40, (Color){200,200,200,155});
-    DrawRectangle(button.x, button.y,button.width,button.height,isButtonSelected == 1 ? BLUE:DARKBLUE);
+    Color buttonTint = isButtonSelected == 1 ? BLUE:DARKBLUE;
+    buttonTint = IsBuildingCanSpawnUnit() == 1 ? buttonTint:BLACK;
+    DrawRectangle(button.x, button.y,button.width,button.height,buttonTint);
 }

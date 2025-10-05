@@ -1,5 +1,5 @@
 #include "Items.h"
-#define MAX_SCRAP 10
+#define MAX_SCRAP 50
 loot scrap[MAX_SCRAP];
 unsigned int currentScrapCount = 0;
 unsigned int GetScrapBindCell(unsigned int id)
@@ -11,11 +11,12 @@ void GetScrapColldier(unsigned int id, BoundingBox *collider)
     collider->min = (Vector3){-0.5f +scrap[id].position.x,-0.5f+scrap[id].position.y,-0.5f+scrap[id].position.z};
     collider->max = (Vector3){ 0.5f +scrap[id].position.x, 0.5f+scrap[id].position.y, 0.5f+scrap[id].position.z};
 }
-char LootingScrap(unsigned int id, float delta)
+char LootingScrap(unsigned int id, float delta, char *placeForScrap)
 {   
     scrap[id].timeToLoot -= delta;
     if(scrap[id].timeToLoot <= 0)
     {
+        *placeForScrap = scrap[id].scrapType;
         RemoveScrap(id);
         return 1;
     }
@@ -46,19 +47,25 @@ void RemoveScrap(unsigned int id)
     else
     {
         currentScrapCount --;
+        if(scrap[currentScrapCount].isAnyoneBind == 1)
+        {
+            TraceLog(LOG_ERROR,"reaplaced scrap tht bind");
+            UnbindScrap(currentScrapCount);
+        }
         scrap[id] = scrap[currentScrapCount];
     }
 }
-void GenerateNewScrap()
+void GenerateNewScrap(char newScrapType, Vector3 position)
 {
-    static int base = CELLS_COUNT_SQR * CELL_SIZE / 2.0f;
     if(currentScrapCount < MAX_SCRAP)
     {
         scrap[currentScrapCount] = (loot)
         {
-            .position = {GetRandomValue(-base, base), 0, GetRandomValue(-base,base)},
+            .position = position,
             .timeToLoot = 1.0f,
             .isAnyoneBind = 0,
+            .angle = GetRandomValue(0,360),
+            .scrapType = newScrapType
         };
         scrap[currentScrapCount].bindCell = ReturnIndexCellByPosition(scrap[currentScrapCount].position);
         scrap[currentScrapCount].position = GetCellPositionByIndex(scrap[currentScrapCount].bindCell);
@@ -69,6 +76,6 @@ void DrawScrap()
 {
     for (unsigned int i = 0; i < currentScrapCount; ++i)
     {
-        DrawCube(scrap[i].position, 0.25f,0.25f,0.25f, BLACK);
+        DrawModelEx((scrap[i].scrapType == 1 ? scrapModel : scrapWinModel), scrap[i].position, (Vector3){0,1,0}, scrap[i].angle, (Vector3){0.25f,0.25f,0.25f}, WHITE);
     }
 }

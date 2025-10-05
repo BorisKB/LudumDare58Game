@@ -17,4 +17,8 @@ void UpdatePathfinding()
     {
         SetCellWeight(GetScrapBindCell(i), CELL_NO_WALKABLE);
     }
+    for (unsigned int i = 0; i < currentBonkersCount; ++i)
+    {
+        SetCellWeight(GetBonkerBindCell(i), CELL_NO_WALKABLE);
+    }
 }

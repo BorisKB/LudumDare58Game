@@ -101,6 +101,11 @@ void UnitCommand()
     static RayCollision collision = { 0 };  
     static BoundingBox collider = {0};
     static Vector3 position = {0};
+    if(currentSelectedUnit >= currentUnitCount) 
+    {
+        currentSelectedUnit = UNSELECTED;
+        UnscelectAllUnits();
+    }
     ray = GetScreenToWorldRay(GetMousePosition(), camera);
     if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
@@ -116,7 +121,7 @@ void UnitCommand()
     if(currentSelectedUnit != UNSELECTED)
     {
             
-        if(IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
+        if(IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) && IsUnitCanDoCommand(currentSelectedUnit) == 1)
         {
             // укаказать лутать -> вернуться на базу -> здать металлолом 
             unsigned int scrapId = CheckScrapDetection(&collider, &ray, &collision);

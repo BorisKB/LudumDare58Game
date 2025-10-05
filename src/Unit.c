@@ -6,6 +6,42 @@ unsigned int GetUnitBindCellId(unsigned int unitId)
 {
     return allUnits[unitId].bindCellId;
 }
+Vector3 GetUnitPosition(unsigned int unitId)
+{
+    return allUnits[unitId].position;
+}
+void RemoveUnit(unsigned int id)
+{
+    if(currentUnitCount == 0) return;
+    if(id == currentUnitCount-1)currentUnitCount --;
+    else
+    {
+        currentUnitCount --;
+        if(allUnits[currentUnitCount].currentState == UNIT_STATE_MOVE_TO_LOOT || allUnits[currentUnitCount].currentState == UNIT_STATE_LOOTING)
+        {
+            UnbindScrap(allUnits[currentUnitCount].bindScrapId);
+        }
+        allUnits[id] = allUnits[currentUnitCount];
+    }
+}   
+char DealDamageUnit(unsigned int id,int amount)
+{
+    allUnits[id].health = allUnits[id].health - amount >= 0 ? allUnits[id].health - amount : 0;
+    if(allUnits[id].health == 0)
+    {
+        RemoveUnit(id);
+        return 1;
+    }
+    return 0;
+}
+char IsUnitCanDoCommand(unsigned int id)
+{
+    if(allUnits[id].currentState == UNIT_STATE_LOOTING || allUnits[id].currentState == UNIT_STATE_PACKAGE_SCRAP)
+    {
+        return 0;
+    }
+    return 1;
+}
 void UnscelectAllUnits()
 {
     for (unsigned int i = 0; i < currentUnitCount; ++i)
@@ -25,12 +61,15 @@ void GetUnitCollider(unsigned int id, BoundingBox *collider)
 void CreateUnit(Vector3 pos)
 {  
     if(currentUnitCount >= 100) return;
-    currentUnitCount++;
-    allUnits[currentUnitCount-1] = (Unit){
+    allUnits[currentUnitCount] = (Unit){
         .position = pos,
         .color = {GetRandomValue(0,255),GetRandomValue(0,255),GetRandomValue(0,255),255},
         .path = {0,0},
+        .health = 100
     };
+    allUnits[currentUnitCount].bindCellId = ReturnIndexCellByPosition(allUnits[currentUnitCount].position);
+    allUnits[currentUnitCount].position = GetCellPositionByIndex(allUnits[currentUnitCount].bindCellId);
+    currentUnitCount++;
 }
 void SetUnitPath(unsigned int id, Vector3 pos)
 {
@@ -39,15 +78,21 @@ void SetUnitPath(unsigned int id, Vector3 pos)
     allUnits[id].path.pathCount = 0;
     CalculatePath(allUnits[id].position, pos, &allUnits[id].path);
 }
-void UnitClearState(unsigned int id)
+void CheckBindScrap(unsigned int id)
 {
-    if(allUnits[id].currentState == UNIT_STATE_MOVE_TO_LOOT)
+    for(unsigned int i = 0; i < currentUnitCount; ++i)
     {
-
+        if(i == id) continue;
+        if((allUnits[i].currentState == UNIT_STATE_MOVE_TO_LOOT || allUnits[i].currentState == UNIT_STATE_LOOTING)
+        && allUnits[i].bindScrapId == currentScrapCount)
+        {
+            allUnits[i].bindScrapId = allUnits[id].bindScrapId;
+        }
     }
 }
 void SetUnitCommandLoot(unsigned int id, unsigned int scrapId)
 {
+    if(allUnits[id].isHaveScrap > 0) return;
     if(allUnits[id].currentState == UNIT_STATE_MOVE_TO_LOOT)
     {
         UnbindScrap(allUnits[id].bindScrapId);
@@ -72,15 +117,20 @@ void SetUnitCommandMove(unsigned int id, Vector3 pos)
 void DrawUnit(unsigned int id)
 {
     Vector3 pos = allUnits[id].position;
-    DrawCube(pos, 0.5f,1.0f,0.5f,allUnits[id].color);
+    DrawModelEx(unitModel, pos,(Vector3){0,1,0}, allUnits[id].angle, (Vector3){0.25f,0.25f,0.25f}, WHITE);
     pos.y +=0.1f;
     if(allUnits[id].isSelected == 1) DrawCircle3D(pos, 0.5f,(Vector3){1,0,0}, 90, WHITE);
+    if(allUnits[id].isHaveScrap > 0)
+    {
+        pos.y += 1;
+        DrawModelEx((allUnits[id].isHaveScrap == 1 ? scrapModel : scrapWinModel),pos,(Vector3){0,1,0}, allUnits[id].angle, (Vector3){0.2f,0.2f,0.2f}, WHITE);
+    }
 }
 void UnitActionUpdate(unsigned int id, float delta)
 {
     if(allUnits[id].currentState == UNIT_STATE_IDLE)
     {
-        if(allUnits[id].isHaveScrap == 1)
+        if(allUnits[id].isHaveScrap > 0)
         {
             allUnits[id].currentState = UNIT_STATE_DELIVERY_TO_BASE;
             SetUnitPath(id, GetPositionToDelivery());
@@ -95,16 +145,22 @@ void UnitActionUpdate(unsigned int id, float delta)
 
     else if(allUnits[id].currentState == UNIT_STATE_LOOTING)
     {
-        if(LootingScrap(allUnits[id].bindScrapId, delta) == 1)
+        Vector3 cellPos = GetCellPositionByIndex(GetScrapBindCell(allUnits[id].bindScrapId));
+        Vector3 direction = Vector3Normalize(Vector3Subtract(cellPos,allUnits[id].position));
+        allUnits[id].angle = AngleLerp(allUnits[id].angle,atan2f(direction.x, direction.z) * RAD2DEG,15.0f);
+        if(LootingScrap(allUnits[id].bindScrapId, delta, &allUnits[id].isHaveScrap) == 1)
         {
+            CheckBindScrap(id);
             allUnits[id].currentState = UNIT_STATE_DELIVERY_TO_BASE;
-            allUnits[id].isHaveScrap = 1;
             SetUnitPath(id, GetPositionToDelivery());
         }
     }
     else if(allUnits[id].currentState == UNIT_STATE_PACKAGE_SCRAP)
     {
-        if(PackageScrapInBuilding(delta) == 1)
+        Vector3 buildingPos = GetBuildingPosition();
+        Vector3 direction = Vector3Normalize(Vector3Subtract(buildingPos,allUnits[id].position));
+        allUnits[id].angle = AngleLerp(allUnits[id].angle,atan2f(direction.x, direction.z) * RAD2DEG,15.0f);
+        if(PackageScrapInBuilding(delta, allUnits[id].isHaveScrap) == 1)
         {
             allUnits[id].currentState = UNIT_STATE_MOVE;
             allUnits[id].isHaveScrap = 0;
@@ -120,9 +176,10 @@ void UnitMoveUpdate(unsigned int id, float delta)
 {
     static Vector3 cellPos;
     cellPos = GetCellPositionByIndex(allUnits[id].path.path[allUnits[id].path.currentPath]);
-    if(GetCellStatus(allUnits[id].path.path[allUnits[id].path.currentPath]) == 0)
+    if(GetCellStatus(allUnits[id].path.path[allUnits[id].path.currentPath]) == 0 && allUnits[id].path.path[allUnits[id].path.currentPath] != allUnits[id].bindCellId)
     {
         //path need changed
+        TraceLog(LOG_INFO, "need new path");
         SetUnitPath(id, GetCellPositionByIndex(allUnits[id].path.path[allUnits[id].path.pathCount-1]));
         if(allUnits[id].path.isPathReady == 0)
         {
@@ -143,6 +200,7 @@ void UnitMoveUpdate(unsigned int id, float delta)
     {
         //move to next point
         Vector3 direction = Vector3Normalize(Vector3Subtract(cellPos,allUnits[id].position));
+        allUnits[id].angle = AngleLerp(allUnits[id].angle,atan2f(direction.x, direction.z) * RAD2DEG,15.0f);
         direction = Vector3Scale(direction, delta * 1);
         allUnits[id].position = Vector3Add(allUnits[id].position, direction); 
     }
@@ -207,7 +265,7 @@ void DrawUnitsInfo()
     for(unsigned int i = 0; i < currentUnitCount; ++i)
     {
         const char* stateName = GetUnitStateName(allUnits[i].currentState);
-        DrawText(TextFormat("Unit %u: %s", i, stateName), 10, 30 + i * 20, 10, WHITE);
+        DrawText(TextFormat("Unit %u: %s health %i", i, stateName, allUnits[i].health), 10, 30 + i * 20, 10, WHITE);
     }
 }
 void DrawUnits()
