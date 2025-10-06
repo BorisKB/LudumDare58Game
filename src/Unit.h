@@ -3,8 +3,11 @@
 #include "AstarNavigation.h"
 #include "Items.h"
 #include "Buildings.h"
+#include "Globals.h"
 
 #define MAX_UNITS 100
+#define SHADOW_COLOR (Color){30,30,60,255}
+
 
 typedef enum
 {
@@ -26,14 +29,23 @@ typedef struct
     Color color;
     PathData path;
     float angle;
+    float currentFrame;
+    float timeToShowInfo;
     unsigned int bindCellId;
     unsigned int bindScrapId;
     int health;
     UnitState currentState;
     char isHaveScrap;
     char isSelected;
+    char currentAnimation;
 }Unit;
 extern int currentUnitCount;
+
+extern char showInitInfo;
+extern char isUnitUnfoShownButtonSelected;
+void UpdateUnitInfoUI();
+void PressUnitInfoShowButton();
+
 unsigned int GetUnitBindCellId(unsigned int unitId);
 Vector3 GetUnitPosition(unsigned int unitId);
 char IsUnitCanDoCommand(unsigned int id);
@@ -47,5 +59,6 @@ void SetUnitCommandMove(unsigned int id, Vector3 pos);
 void DrawUnitsInfo();
 void DrawSelectedUnitPath(unsigned int id);
 void CreateUnit(Vector3 pos);
+void DrawUnitsUI();
 void DrawUnits();
 void UpdateUnits(float delta);

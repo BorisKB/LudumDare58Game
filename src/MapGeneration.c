@@ -29,17 +29,32 @@ Mesh CreateGridMesh(float cellSize,int mapSize)
             float bottom = y * cellSize - offsetZ;
             float top = (y + 1) * cellSize - offsetZ;
 
-            int tile = GetRandomValue(0,4);
+            int tile = GetRandomValue(0,3);
 
-
+            int rngRotate = GetRandomValue(0,1);
             float uvMinX, uvMaxX, uvMinY, uvMaxY;
             if (tile == 0) { uvMinX = 0.0f; uvMaxX = 0.5f; uvMinY = 1.0f; uvMaxY = 0.5f;} // up-left
             else if (tile == 1) { uvMinX = 0.5f; uvMaxX = 1.0f; uvMinY = 1.0f; uvMaxY = 0.5f;} // up-right
             else if (tile == 2) { uvMinX = 0.0f; uvMaxX = 0.5f; uvMinY = 0.5f; uvMaxY = 0.0f;} // down-left
             else { uvMinX = 0.5f; uvMaxX = 1.0f; uvMinY = 0.5f; uvMaxY = 0.0f;} // down-right
 
+            switch (rngRotate) {
+                case 0: 
+                    break;
+                case 1:
+                    float value = uvMinX;
+                    float value2 = uvMaxX;
+                    uvMinX = uvMinY;
+                    uvMaxX = uvMaxY;
+                    uvMinY = value;
+                    uvMaxY = value2;
+                    break;
+                default:
+                    break;
+            }
+
             // bottom-left
-            mesh.vertices[vertIndex * 3] = left;      // x
+            mesh.vertices[vertIndex * 3] = left;      // x  
             mesh.vertices[vertIndex * 3 + 1] = 0.0f;  // y
             mesh.vertices[vertIndex * 3 + 2] = bottom;// z
             mesh.texcoords[vertIndex * 2] = uvMinX;   // u

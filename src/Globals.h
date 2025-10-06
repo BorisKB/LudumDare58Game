@@ -6,3 +6,4 @@
 extern int screen_width;
 extern int screen_height;
 extern Camera camera;
+extern char showAllInfo;

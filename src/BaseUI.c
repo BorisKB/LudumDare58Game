@@ -12,8 +12,11 @@ void DrawUI()
     BeginTextureMode(uiTexture);
         ClearBackground((Color){0,0,0,0});
         //DrawTextCentered("let`s begin!", (Vector2){320,180}, 20, RED);
+        DrawUnitsUI();
+        DrawScrapUI();
         DrawBuildingInterface();
         DrawUnitsInfo();
+        //DrawFPS(10,5);
     EndTextureMode();
 }
 void ShowUI()

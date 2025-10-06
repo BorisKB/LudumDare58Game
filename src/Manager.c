@@ -1,5 +1,6 @@
 #include "Manager.h"
 
+
 void GenerateWorld(int winScrapCount, int chanceSpawnBonker)
 {
     static int base = CELLS_COUNT_SQR * CELL_SIZE / 2.0f;
@@ -7,7 +8,7 @@ void GenerateWorld(int winScrapCount, int chanceSpawnBonker)
     BuildingInit(&CreateUnit);
     for(int i = 0; i < winScrapCount*4; ++i)
     {
-        pos = (Vector3){GetRandomValue(-base,base),0,GetRandomValue(-base,base)};
+        pos = (Vector3){GetRandomValue(-base+1,base-1),0,GetRandomValue(-base+1,base-1)};
         GenerateNewScrap(1, pos);
     }
     for(int i = 0; i < winScrapCount; ++i)
@@ -27,4 +28,12 @@ void GenerateWorld(int winScrapCount, int chanceSpawnBonker)
         }
     }
     CreateUnit((Vector3){3,0,0});
+}
+void UpdateManager()
+{
+    if(GetWinScrapCountInBuilding() == 3)
+    {
+        isMenuOpen = 1;
+        isWin = 1;
+    }
 }

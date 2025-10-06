@@ -18,6 +18,8 @@ typedef struct
 
 extern char isBuildingSelected;
 int GetScrapInBuildingCount();
+int GetWinScrapCountInBuilding();
+float GetTimeToSpawnUnit();
 Vector3 GetPositionToDelivery();
 Vector3 GetBuildingPosition();
 char IsBuildingCanSpawnUnit();
@@ -27,5 +29,4 @@ void GetBuilidingBindCellsIndex(unsigned int **bindCells);
 void BuildingInit(void (*SpawnUnitFunction)(Vector3 position));
 void SpawnUnit();
 void UpdateBuilding(float delta);
-void DrawBuldingInfo();
 void DrawBuilding();

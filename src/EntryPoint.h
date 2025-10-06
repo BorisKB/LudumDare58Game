@@ -21,3 +21,5 @@
 #include "MapGeneration.h"
 #include "NavigationManager.h"
 #include "Manager.h"
+#include "Particle.h"
+#include "Menu.h"

@@ -3,12 +3,17 @@
 #include "AstarNavigation.h"
 #include "Loader.h"
 #include "Utils.h"
-
+#include "Globals.h"
+typedef struct 
+{
+    float timeToShowInfo;
+}InfoSystem;
 typedef struct
 {
     Vector3 position;
     float timeToLoot;
     float angle;
+    float timeToShowInfo;
     unsigned int bindCell;
     char isAnyoneBind;
     char scrapType;
@@ -23,4 +28,6 @@ void RemoveScrap(unsigned int id);
 void UnbindScrap(unsigned int id);
 void BindScrap(unsigned int id);
 void GenerateNewScrap(char newScrapType, Vector3 position);
+void UpdateScrap(float delta);
+void DrawScrapUI();
 void DrawScrap();

@@ -2,7 +2,7 @@
 #include <string.h>
 #include "raylib.h"
 #include "raymath.h"
-#define CELLS_COUNT_SQR 50
+#define CELLS_COUNT_SQR 60
 #define CELL_SIZE 0.5f
 
 typedef struct 

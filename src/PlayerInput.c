@@ -1,8 +1,8 @@
 #include "PlayerInput.h"
 
-#define BORDER_X 15
-#define BORDER_MAX_Z 15
-#define BORDER_MIN_Z -15
+#define BORDER_X 9
+#define BORDER_MAX_Z 8
+#define BORDER_MIN_Z -14
 #define BORDER_MAX_Y 15
 #define BORDER_MIN_Y 5
 #define CAMERA_SPEED_MAX 10
@@ -95,6 +95,20 @@ unsigned int CheckScrapDetection(BoundingBox *collider, Ray *ray, RayCollision *
     }
     return UNSELECTED;
 }
+void ChekHotKeys()
+{
+    for (int i = KEY_ONE; i <= KEY_NINE; ++i)
+    if(IsKeyPressed(i))
+    {
+        if(currentUnitCount > i -KEY_ONE)
+        {
+            UnscelectAllUnits();
+            isBuildingSelected = 0;
+            currentSelectedUnit = i-KEY_ONE;
+            SelectUnit(currentSelectedUnit);
+        }
+    }
+}
 void UnitCommand()
 {
     static Ray ray = { 0 };
@@ -111,12 +125,14 @@ void UnitCommand()
     {
         currentSelectedUnit = UNSELECTED;
         UnscelectAllUnits();
+        PressUnitInfoShowButton();
         if(CheckBuildingButtonPlayerInput() == 0)
         {
             isBuildingSelected = 0;
             if(CheckUnitDetection(&collider, &ray, &collision) == 1){}
             else if(CheckBuildingDetection(&collider, &ray, &collision) == 1){}
         }
+
     }
     if(currentSelectedUnit != UNSELECTED)
     {
@@ -154,6 +170,14 @@ void UpdateInput(float delta)
     {
         SetTest(currentCellPos);
     }
+    ChekHotKeys();
     MoveMyCamera(delta);
     UnitCommand();
+    if(IsKeyPressed(KEY_P))
+    {
+        static char isPause = 0;
+        isPause = isPause == 0 ? 1 : 0;
+        if(isPause == 0) PauseMusicStream(music);
+        else ResumeMusicStream(music);
+    }
 }

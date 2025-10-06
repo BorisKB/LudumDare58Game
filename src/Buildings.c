@@ -16,6 +16,10 @@ void SpawnUnit()
         building.scrapInBaseCount -=SCRAP_TO_SPAWN_UNIT;
     }
 }
+float GetTimeToSpawnUnit()
+{
+    return building.timeToSpawnUnit;
+}
 int GetScrapInBuildingCount()
 {
     return building.scrapInBaseCount;
@@ -86,10 +90,6 @@ void UpdateBuilding(float delta)
         
         SpawnFunction(building.creationPosition);
     }
-}
-void DrawBuldingInfo()
-{
-    DrawText(TextFormat("scrap : %i \ntime: %0.2f \ncan spawn: %i", building.scrapInBaseCount, building.timeToSpawnUnit, IsBuildingCanSpawnUnit()),200,10,10,BLUE);
 }
 void DrawBuilding()
 {

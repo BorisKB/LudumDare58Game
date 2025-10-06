@@ -14,6 +14,7 @@ void GetScrapColldier(unsigned int id, BoundingBox *collider)
 char LootingScrap(unsigned int id, float delta, char *placeForScrap)
 {   
     scrap[id].timeToLoot -= delta;
+    scrap[id].timeToShowInfo = 5.0f;
     if(scrap[id].timeToLoot <= 0)
     {
         *placeForScrap = scrap[id].scrapType;
@@ -62,7 +63,7 @@ void GenerateNewScrap(char newScrapType, Vector3 position)
         scrap[currentScrapCount] = (loot)
         {
             .position = position,
-            .timeToLoot = 1.0f,
+            .timeToLoot = 2.0f,
             .isAnyoneBind = 0,
             .angle = GetRandomValue(0,360),
             .scrapType = newScrapType
@@ -70,6 +71,33 @@ void GenerateNewScrap(char newScrapType, Vector3 position)
         scrap[currentScrapCount].bindCell = ReturnIndexCellByPosition(scrap[currentScrapCount].position);
         scrap[currentScrapCount].position = GetCellPositionByIndex(scrap[currentScrapCount].bindCell);
         currentScrapCount ++;
+    }
+}
+void UpdateScrap(float delta)
+{
+    for (unsigned int i = 0; i < currentScrapCount; ++i)
+    {
+        if(scrap[i].timeToShowInfo > 0)
+        {
+            scrap[i].timeToShowInfo -= delta;
+        }
+    }
+}
+void DrawScrapUI()
+{
+    for (unsigned int i = 0; i < currentScrapCount; ++i)
+    {
+        if(scrap[i].timeToShowInfo > 0 || showAllInfo == 1)
+        {
+            Vector2 pos;
+            //DrawSomthing
+            pos = GetWorldToScreen(scrap[i].position, camera);
+            pos.x = pos.x / screen_width *640;
+            pos.y = pos.y / screen_height * 360;
+            pos.y -= 15;
+            DrawRectangle(pos.x-(15/2), pos.y, 15, 3, DARKGRAY);
+            DrawRectangle(pos.x-(15/2), pos.y, 15*scrap[i].timeToLoot/2.0f, 3, WHITE);
+        }
     }
 }
 void DrawScrap()

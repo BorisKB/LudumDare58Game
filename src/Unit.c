@@ -1,7 +1,12 @@
 #include "Unit.h"
+
+#define BACKGROUND_UNIT_COUNT_ICON (Rectangle){40,120,190,30}
+#define BACKGROUND_UNIT_SHOW_INFO_ICON (Rectangle){40,150,150,10}
+#define BACKGROUND_UNIT_UNSHOW_INFO_ICON (Rectangle){40,160,150,10}
+#define BACKGROUND_UNIT_INFO_ICON (Rectangle){40,170,150,20}
 Unit allUnits[MAX_UNITS];
 int currentUnitCount = 0;
-
+char showInitInfo = 0;
 unsigned int GetUnitBindCellId(unsigned int unitId)
 {
     return allUnits[unitId].bindCellId;
@@ -27,6 +32,9 @@ void RemoveUnit(unsigned int id)
 char DealDamageUnit(unsigned int id,int amount)
 {
     allUnits[id].health = allUnits[id].health - amount >= 0 ? allUnits[id].health - amount : 0;
+    allUnits[id].timeToShowInfo = 10;
+    SetSoundPitch(bonkSound, GetRandomValue(90,110)/100.0f);
+    PlaySound(bonkSound);
     if(allUnits[id].health == 0)
     {
         RemoveUnit(id);
@@ -52,6 +60,11 @@ void UnscelectAllUnits()
 void SelectUnit(unsigned int id)
 {
     allUnits[id].isSelected = 1;
+    if(GetRandomValue(0,3)>= 2)
+    {
+        SetSoundPitch(bipBopSound, GetRandomValue(90,110)/100.0f);
+        PlaySound(bipBopSound);
+    }
 }
 void GetUnitCollider(unsigned int id, BoundingBox *collider)
 {
@@ -125,11 +138,13 @@ void DrawUnit(unsigned int id)
         pos.y += 1;
         DrawModelEx((allUnits[id].isHaveScrap == 1 ? scrapModel : scrapWinModel),pos,(Vector3){0,1,0}, allUnits[id].angle, (Vector3){0.2f,0.2f,0.2f}, WHITE);
     }
+    DrawCylinder(allUnits[id].position, 0.2f, 0.3f, 0.1f, 8, SHADOW_COLOR);
 }
 void UnitActionUpdate(unsigned int id, float delta)
 {
     if(allUnits[id].currentState == UNIT_STATE_IDLE)
     {
+        allUnits[id].currentAnimation = 0;
         if(allUnits[id].isHaveScrap > 0)
         {
             allUnits[id].currentState = UNIT_STATE_DELIVERY_TO_BASE;
@@ -145,6 +160,7 @@ void UnitActionUpdate(unsigned int id, float delta)
 
     else if(allUnits[id].currentState == UNIT_STATE_LOOTING)
     {
+         allUnits[id].currentAnimation = 2;
         Vector3 cellPos = GetCellPositionByIndex(GetScrapBindCell(allUnits[id].bindScrapId));
         Vector3 direction = Vector3Normalize(Vector3Subtract(cellPos,allUnits[id].position));
         allUnits[id].angle = AngleLerp(allUnits[id].angle,atan2f(direction.x, direction.z) * RAD2DEG,15.0f);
@@ -157,6 +173,7 @@ void UnitActionUpdate(unsigned int id, float delta)
     }
     else if(allUnits[id].currentState == UNIT_STATE_PACKAGE_SCRAP)
     {
+         allUnits[id].currentAnimation = 2;
         Vector3 buildingPos = GetBuildingPosition();
         Vector3 direction = Vector3Normalize(Vector3Subtract(buildingPos,allUnits[id].position));
         allUnits[id].angle = AngleLerp(allUnits[id].angle,atan2f(direction.x, direction.z) * RAD2DEG,15.0f);
@@ -170,10 +187,12 @@ void UnitActionUpdate(unsigned int id, float delta)
     }
     else{
         allUnits[id].currentState = UNIT_STATE_IDLE;
+        allUnits[id].currentAnimation = 0;
     }
 }
 void UnitMoveUpdate(unsigned int id, float delta)
 {
+    allUnits[id].currentAnimation = 1;
     static Vector3 cellPos;
     cellPos = GetCellPositionByIndex(allUnits[id].path.path[allUnits[id].path.currentPath]);
     if(GetCellStatus(allUnits[id].path.path[allUnits[id].path.currentPath]) == 0 && allUnits[id].path.path[allUnits[id].path.currentPath] != allUnits[id].bindCellId)
@@ -236,6 +255,8 @@ void UpdateUnit(unsigned int id, float delta)
 {
     if(allUnits[id].path.isPathReady == 0)  UnitActionUpdate(id,delta);
     else UnitMoveUpdate(id, delta);
+    allUnits[id].currentFrame += delta * 60;
+    if(allUnits[id].currentFrame >= unitAnimation[allUnits[id].currentAnimation].frameCount) allUnits[id].currentFrame = 0;
 }
 void DrawSelectedUnitPath(unsigned int id)
 {
@@ -259,19 +280,83 @@ const char* GetUnitStateName(UnitState state)
         default: return "Unknown";
     }
 }
+static Rectangle showButton = {.x = 20, .y = 25, .width = 150, .height = 10};
+char isUnitUnfoShownButtonSelected = 0;
+void UpdateUnitInfoUI()
+{   
+    isUnitUnfoShownButtonSelected = 0;
+    Vector2 mousePosition = GetMousePosition();
+    mousePosition.x = mousePosition.x / screen_width * 640;
+    mousePosition.y = mousePosition.y / screen_height * 360;
+    if((showButton.x <= mousePosition.x && mousePosition.x <= showButton.x + showButton.width 
+    && showButton.y <= mousePosition.y && mousePosition.y <= showButton.y + showButton.height))
+    {
+        isUnitUnfoShownButtonSelected = 1;
+    }
+    
+}
+void PressUnitInfoShowButton()
+{
+    if(isUnitUnfoShownButtonSelected == 1)
+        showInitInfo = showInitInfo == 0 ? 1 : 0;
+    showAllInfo = showInitInfo;
+}
 void DrawUnitsInfo()
 {
-    DrawText(TextFormat("units count %i", currentUnitCount), 10,10,20,GREEN);
+    Vector2 pos = {0,0};
+    DrawTextureRec(atlasTexture, BACKGROUND_UNIT_COUNT_ICON, pos,WHITE);
+    //DrawRectangle(0,0,190,30,RED);
+    DrawText(TextFormat("units %i", currentUnitCount), 65,5,20,WHITE);
+    if(showInitInfo == 0)
+    {
+        pos = (Vector2){20,25};
+        DrawTextureRec(atlasTexture, BACKGROUND_UNIT_SHOW_INFO_ICON, pos,isUnitUnfoShownButtonSelected == 0 ?(Color){230,230,230,255}:WHITE);
+    }
+    else 
+    {
+        pos = (Vector2){20,25};
+        DrawTextureRec(atlasTexture, BACKGROUND_UNIT_UNSHOW_INFO_ICON, pos,isUnitUnfoShownButtonSelected == 0 ?(Color){230,230,230,255}:WHITE);
+        pos.y += 10;
+        for(unsigned int i = 0; i < currentUnitCount; ++i)
+        {
+            DrawTextureRec(atlasTexture, BACKGROUND_UNIT_INFO_ICON, pos,WHITE);
+            const char* stateName = GetUnitStateName(allUnits[i].currentState);
+            DrawText(TextFormat("Unit %u: %s", i+1, stateName), 25, 40 + i * 20, 10, WHITE);
+            pos.y += 20;
+        }
+    }
+}
+void DrawUnitsUI()
+{
     for(unsigned int i = 0; i < currentUnitCount; ++i)
     {
-        const char* stateName = GetUnitStateName(allUnits[i].currentState);
-        DrawText(TextFormat("Unit %u: %s health %i", i, stateName, allUnits[i].health), 10, 30 + i * 20, 10, WHITE);
+        if(allUnits[i].isSelected == 1)
+        {
+            DrawTextureRec(atlasTexture, (Rectangle){140,0,120,120}, (Vector2){0,250-10}, WHITE);
+            DrawTextureRec(unitShownTexture.texture, (Rectangle){0,0,100,100}, (Vector2){10,250}, WHITE);
+            DrawRectangle(30,260, 60,10,(Color){80,20,30,255});
+            DrawRectangle(30,260,60*allUnits[i].health/100,10,GREEN);
+            DrawText(TextFormat("%i/100", allUnits[i].health), 45,260,10,WHITE);
+            //DrawRectangle(40,240,100,100,WHITE);
+        }
+        if(allUnits[i].timeToShowInfo > 0 || showAllInfo == 1)
+        {
+            Vector2 pos;
+            //DrawSomthing  
+            pos = GetWorldToScreen(allUnits[i].position, camera);
+            pos.x = pos.x / screen_width *640;
+            pos.y = pos.y / screen_height * 360;
+            pos.y -= 20;
+            DrawRectangle(pos.x-(20/2), pos.y, 20, 3, (Color){100,30,40,255});
+            DrawRectangle(pos.x-(20/2), pos.y, 20*allUnits[i].health/100, 3, GREEN);
+        }
     }
 }
 void DrawUnits()
 {
     for(unsigned int i = 0; i < currentUnitCount; ++i)
     {
+        UpdateModelAnimation(unitModel, unitAnimation[allUnits[i].currentAnimation], allUnits[i].currentFrame);
         DrawUnit(i);
     }
 }
@@ -280,5 +365,6 @@ void UpdateUnits(float delta)
     for(unsigned int i = 0; i < currentUnitCount; ++i)
     {
         UpdateUnit(i, delta);
+        if(allUnits[i].timeToShowInfo > 0) allUnits[i].timeToShowInfo -= delta;
     }
 }

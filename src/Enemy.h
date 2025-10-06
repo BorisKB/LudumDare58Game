@@ -16,13 +16,16 @@ typedef struct
     float distanceToStopFollowing;
     float timeToSentAttack;
     float angle;
+    float currentFrame;
     PathData path;
     EnemyState currentState;
     unsigned int targetedUnitId;
     int damage;
     unsigned int bindCell;
+    char currentAnimation;
     char isHasTarget;
     char isMovingHome;
+    char isAlreadyHit;
 }Bonker;
 extern unsigned int currentBonkersCount;
 unsigned int GetBonkerBindCell(unsigned int id);
